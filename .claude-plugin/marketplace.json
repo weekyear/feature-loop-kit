@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-marketplace.json",
+  "name": "feature-loop-kit",
+  "owner": {
+    "name": "weekyear"
+  },
+  "description": "기능 하나를 grill→spec→tickets→구현→두 축 리뷰→출하까지 굴리는 오케스트레이션 스킬과 그 하위 스킬 묶음.",
+  "plugins": [
+    {
+      "name": "feature-loop",
+      "source": "./plugins/feature-loop",
+      "description": "feature-loop 오케스트레이터 + 하위 스킬(to-spec, to-tickets, implement, tdd, code-review 등).",
+      "category": "productivity",
+      "keywords": [
+        "orchestration",
+        "tdd",
+        "code-review",
+        "spec"
+      ]
+    }
+  ]
+}
