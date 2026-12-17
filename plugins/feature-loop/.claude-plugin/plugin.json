@@ -1,6 +1,6 @@
 {
   "name": "feature-loop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "feature-loop 오케스트레이터 + 하위 스킬(to-spec, to-tickets, implement, tdd, code-review 등).",
   "author": {
     "name": "weekyear"

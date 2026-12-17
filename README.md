@@ -32,10 +32,9 @@ claude plugin install feature-loop --marketplace weekyear/feature-loop-kit
 
 mattpocock/skills 는 MIT 라이선스입니다(`plugins/feature-loop/LICENSE-mattpocock-skills`).
 
-## 선택 전제
+## 필요한 것
 
-- **worker 를 별도 터미널(pane)로 띄우는 모드**: Orca 와 그 `orchestration` 스킬이 필요합니다. 없으면 서브에이전트 모드로 진행합니다.
-- **Codex worker**: `codex` CLI.
+Claude Code 와 git 뿐입니다. worker 와 리뷰어는 모두 Claude Code 의 서브에이전트(Agent 툴)로 실행되며, 별도 프로그램을 설치할 필요가 없습니다.
 
 ## upstream 동기화
 

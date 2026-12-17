@@ -23,12 +23,12 @@ disable-model-invocation: true
 3. **두뇌는 둘로 쪼갠다.**
    - **상류 세션**(grill→prd→issues, full 트랙): 한 세션·한 모델. lite 트랙은 상류가 계획 문서 하나라 같은 세션에서 하류까지 잇는다(§LITE). 그릴링 대화가 세션 안에 살아있어야 `to-spec`가 종합할 수 있다. PRD+슬라이스가 발행되면 이 세션은 **은퇴**하고 하류 부트스트랩 프롬프트를 남긴다.
    - **하류 루프**(슬라이스별 implement→review): 매 호출이 **거의 무상태**. 연속성은 이슈 파일 + `loop-state.md`에서 온다. 새 세션이어도 무방.
-   - **모델은 버전이 아니라 별칭·티어로 지정한다.** 이 스킬도, 이 스킬이 발행하는 문서(`handoff.md`·`loop-state.md`·이슈)도 특정 버전 문자열(`Opus 4.8`·`Codex 5.6`·`claude-fable-5` 류)을 **적지 않는다** — 적는 순간 낡고, 몇 달 뒤 세션이 이미 폐기된 모델을 권장하게 된다. 권장은 언제나 **역할·티어**로 쓴다(예: "브레인 = 최상위 추론 티어의 최신 모델"). 실제 지정이 필요하면 `claude --model <alias>` 의 별칭(`opus`·`fable`·`sonnet`)을 쓴다 — 별칭은 정의상 그 계열의 **최신본**으로 해석되므로 스킬을 고치지 않아도 모델 업데이트를 자동으로 따라간다. worker CLI(`claude`/`codex`)도 버전 고정 없이 각자의 기본 최신 모델로 띄운다. 사람이 특정 모델을 지목했을 때만 그 선택을 `loop-state.md` 의 '마지막 액션'에 사실로 기록하고, 스킬 본문·템플릿에는 옮기지 않는다.
-4. **무거운 읽기는 서브에이전트로 밀어 요약만 받는다.** 두뇌는 raw diff / 이슈 전문 / 코드래빗 출력 / **워커 pane 의 터미널 출력**을 **직접 삼키지 않는다**(§STATE, §IMPLEMENT, §REVIEW).
-   - **리뷰어는 구현자와 다른 격리 컨텍스트다.** 슬라이스 리뷰는 worker 가 구현 직후 Matt `code-review` 절차로 띄우는 **Standards·Spec 두 fresh 서브에이전트**가 수행한다(worker 와 같은 엔진·모델 티어 — `implementer: claude`면 opus, `codex`면 같은 Codex 모델). worker 자신은 리뷰어가 아니고, 두 보고를 편집·선별하지 않고 원문 그대로 반환할 뿐이며, **판정은 브레인이 한다**. 격리의 근거는 크로스모델이 아니라 **크로스컨텍스트**이며, 동일 에이전트의 self-review는 금지한다(§IMPLEMENT, §REVIEW).
+   - **모델은 버전이 아니라 별칭·티어로 지정한다.** 이 스킬도, 이 스킬이 발행하는 문서(`handoff.md`·`loop-state.md`·이슈)도 특정 버전 문자열(`Opus 4.8`·`Codex 5.6`·`claude-fable-5` 류)을 **적지 않는다** — 적는 순간 낡고, 몇 달 뒤 세션이 이미 폐기된 모델을 권장하게 된다. 권장은 언제나 **역할·티어**로 쓴다(예: "브레인 = 최상위 추론 티어의 최신 모델"). 실제 지정이 필요하면 `claude --model <alias>` 의 별칭(`opus`·`fable`·`sonnet`)을 쓴다 — 별칭은 정의상 그 계열의 **최신본**으로 해석되므로 스킬을 고치지 않아도 모델 업데이트를 자동으로 따라간다. 사람이 특정 모델을 지목했을 때만 그 선택을 `loop-state.md` 의 '마지막 액션'에 사실로 기록하고, 스킬 본문·템플릿에는 옮기지 않는다.
+4. **무거운 읽기는 서브에이전트로 밀어 요약만 받는다.** 두뇌는 raw diff / 이슈 전문을 **직접 삼키지 않는다**(§STATE, §IMPLEMENT, §REVIEW).
+   - **리뷰어는 구현자와 다른 격리 컨텍스트다.** 슬라이스 리뷰는 worker 가 구현 직후 Matt `code-review` 절차로 띄우는 **Standards·Spec 두 fresh 서브에이전트**가 수행한다(worker 와 같은 모델 티어 — opus). worker 자신은 리뷰어가 아니고, 두 보고를 편집·선별하지 않고 원문 그대로 반환할 뿐이며, **판정은 브레인이 한다**. 격리의 근거는 크로스모델이 아니라 **크로스컨텍스트**이며, 동일 에이전트의 self-review는 금지한다(§IMPLEMENT, §REVIEW).
 5. **기본 순차·공유 worktree.** 한 번에 슬라이스 1개 = 작업 단위 1개. worker는 부모 세션의 자식 세션으로만 열고 부모와 같은 cwd·피처 브랜치를 사용한다. 같은 worktree에 동시에 쓰는 worker는 둘 수 없다. 병렬 팬아웃과 별도 worktree는 드문 명시적 옵트인이다.
 6. **역류는 `PLAN-DEFECT → needs-info` 로만.** 구현/리뷰가 계획 결함을 발견해도 임의 우회 금지(§REPLAN).
-7. **이슈는 자체 완결.** worker(pane 세션이든 서브에이전트든, Claude든 Codex든)는 상류 대화를 못 본다. 대신 이슈 **파일**은 레포에 있으니 직접 읽을 수 있다 — 슬라이스 이슈 본문에 스펙+수용기준+핵심 제약(ADR 인라인)이 다 있어야 한다.
+7. **이슈는 자체 완결.** worker(격리 서브에이전트)는 상류 대화를 못 본다. 대신 이슈 **파일**은 레포에 있으니 직접 읽을 수 있다 — 슬라이스 이슈 본문에 스펙+수용기준+핵심 제약(ADR 인라인)이 다 있어야 한다.
 8. **증거 > 추측.** 수용기준·리뷰 판정은 실제 빌드/테스트 출력으로.
 9. **리뷰는 체크포인트 커밋을 보고, 피처 브랜치에 남는 출하 커밋은 출하 게이트 뒤에만 만든다.** 슬라이스 순서는 `구현 → 전체 테스트 → 의도한 파일만 체크포인트 커밋 → worker 의 두 축 리뷰(리뷰 base..HEAD) → 브레인 판정 → 결함 수정 체크포인트 커밋·수정분 재리뷰 → (코드가 바뀌었으면) 전체 재검증 → 출하 게이트(reset --soft 로 슬라이스를 작업 트리에 되돌려 사람 확인, 또는 autoSliceCommit) → 출하 커밋 1개·tree 해시 대조 → 완료`다. 체크포인트 커밋은 push 하지 않는 로컬 커밋이고 출하 게이트에서 풀린다(§REVIEW 출하 절차). 슬라이스 단위로는 push·PR 을 만들지 않는다 — PR 은 피처 단위로 dev 머지 때 한 번이다.
 
@@ -58,9 +58,9 @@ lite 진행 중 다음 중 하나가 드러나면 그 시점에 full 로 승급�
 
 상류(grill·PRD·to-tickets quiz·HANDOFF)를 아래 세 단계로 대신하고, 같은 세션에서 하류로 바로 잇는다. 하류(§IMPLEMENT·§REVIEW·§REPLAN)는 full 과 한 글자도 다르지 않다 — 이슈 파일 스키마도 같다.
 
-1. **탐색 (읽기 전용)**: 결정 출처(grill 노트·ADR·인계 프롬프트)와 바뀔 코드를 끝까지 읽는다. 무거운 탐색은 서브에이전트(Explore)로 밀고 요약만 받는다. 코드로 확인되는 사실은 묻지 않는다. 출처로 정해지지 않은 결정이 몇 개 있으면 AskUserQuestion 으로 하나씩 묻는다(전역 Grilling 절차의 형식). 완료 기준: 슬라이스마다 바뀔 파일·테스트 seam·수용기준을 적을 수 있다.
+1. **탐색 (읽기 전용)**: 결정 출처(grill 노트·ADR·인계 프롬프트)와 바뀔 코드를 끝까지 읽는다. 무거운 탐색은 서브에이전트(Explore)로 밀고 요약만 받는다. 코드로 확인되는 사실은 묻지 않는다. 출처로 정해지지 않은 결정이 몇 개 있으면 AskUserQuestion 으로 하나씩 묻는다(한 번에 한 질문. 왜 생긴 질문인지·지금 실제 동작·선택지별 결과·권장안을 본문에 먼저 쓰고, 권장안을 첫 선택지로 둔다). 완료 기준: 슬라이스마다 바뀔 파일·테스트 seam·수용기준을 적을 수 있다.
 2. **계획 문서 + 승인 게이트**: `references/lite-plan-template.md` 로 `docs/ai-dev/<slug>/lite-plan.md` 를 쓴다(문제·결정 출처·슬라이스별 What to build·수용기준·테스트 seam·지킬 것). 그 뒤 **AskUserQuestion 한 번**으로 계획 승인을 받는다. 같은 질문 묶음에 `autoSliceCommit`(§0-B 의 질문)을 함께 묻는다. 계획 본문은 질문 전에 텍스트로 요약해 보여 주고, 질문 문구만 읽어도 판단할 수 있게 슬라이스·seam 을 한 줄씩 넣는다. 승인 = `loop-state.md` 에 `plan: approved (<날짜>)`. 답이 없으면 진행하지 않는다.
-3. **발행 + 하류 진입**: 승인된 슬라이스를 `issues/NNN-*.md` 와 인덱스 README 로 발행한다(스키마는 `references/local-feature-docs.md`, 이슈 본문은 lite-plan 의 해당 슬라이스 절을 자체 완결로 옮긴다). `loop-state.md` 에 `track: lite` + §0-A·§0-B 배선(빌드·테스트·피처 브랜치·implementer=claude·dispatch=subagent·autoSliceCommit)을 한 번에 적는다. 피처 브랜치가 없으면 통합 base 에서 만든다(작업 트리에 남의 tracked 변경이 있으면 멈춰 알린다). HANDOFF 는 하지 않고 같은 세션에서 IMPLEMENT 로 간다.
+3. **발행 + 하류 진입**: 승인된 슬라이스를 `issues/NNN-*.md` 와 인덱스 README 로 발행한다(스키마는 `references/local-feature-docs.md`, 이슈 본문은 lite-plan 의 해당 슬라이스 절을 자체 완결로 옮긴다). `loop-state.md` 에 `track: lite` + §0-A·§0-B 배선(빌드·테스트·피처 브랜치·autoSliceCommit)을 한 번에 적는다. 피처 브랜치가 없으면 통합 base 에서 만든다(작업 트리에 남의 tracked 변경이 있으면 멈춰 알린다). HANDOFF 는 하지 않고 같은 세션에서 IMPLEMENT 로 간다.
 
 lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건너뛰고 §DONE 3(dev 머지 게이트)부터 한다 — 슬라이스마다 두 축 리뷰를 이미 받았다. 리포트에 "딥 패스를 원하면 요청" 한 줄을 둔다.
 
@@ -80,17 +80,10 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 - **빌드/테스트 명령**: 레포 CLAUDE.md/AGENTS.md 또는 관례에서 발견(예: `scripts/quick-build.sh`, `dotnet test`, `npm test`). 못 찾으면 사람에게 한 번 묻고 기록.
 - **피처 브랜치**: 이 기능의 통합 브랜치명(예: `feature/<slug>`). §HANDOFF 가 docs 커밋과 함께 만들었으면 `loop-state.md` 에서 읽고 확인만 한다. 없으면(핸드오프에서 docs 커밋을 거절했거나 이 규칙 이전의 루프) 생성 제안.
-- **구현 엔진** (`implementer`): `claude`(**기본** — worker = 격리된 Claude: pane 세션이면 별도 `claude` CLI 프로세스, 서브에이전트면 fresh 컨텍스트) 또는 `codex`(**옵트인** — worker = Codex). 루프 전체에 적용되는 전역 배선. **미지정이면 `claude`** — 사람이 명시적으로 `codex`를 고르지 않는 한 묻지 않고 claude로 간다. 이 값은 §IMPLEMENT의 엔진과 §REVIEW의 reviewer 엔진을 함께 결정한다. reviewer는 해당 슬라이스 worker와 동일한 엔진·모델 티어를 사용하되 fresh 격리 컨텍스트에서 실행한다. 한 번 정해 여기 기록하고, 슬라이스마다 다시 묻지 않는다.
-  - **`implementer: claude` 의 worker 모델은 `opus` 로 고정한다.** 채널 불문 — pane 이면 `claude --model opus`, 서브에이전트면 Agent 툴 `model: "opus"`. 다른 티어(`sonnet`·`haiku`·`fable`)로 워커를 띄우지 않는다: 워커는 이 루프에서 유일하게 코드를 쓰는 주체라 슬라이스 품질이 곧 왕복 횟수이고, 저티어로 아낀 비용은 재구현 왕복으로 되돌아온다. `opus` 는 **별칭**이라 최신 Opus 세대를 자동으로 따라간다(불변식 3의 버전 고정 금지와 충돌하지 않는다 — 고정하는 건 티어이지 버전이 아니다).
+- **worker 는 Agent 툴로 띄우는 격리 서브에이전트이고, 모델은 `opus` 로 고정한다**(`model: "opus"` 를 인자로 명시). 슬라이스 리뷰어도 같은 티어의 fresh 서브에이전트다.
+  - 다른 티어(`sonnet`·`haiku`·`fable`)로 워커를 띄우지 않는다: 워커는 이 루프에서 유일하게 코드를 쓰는 주체라 슬라이스 품질이 곧 왕복 횟수이고, 저티어로 아낀 비용은 재구현 왕복으로 되돌아온다. `opus` 는 **별칭**이라 최신 Opus 세대를 자동으로 따라간다(불변식 3의 버전 고정 금지와 충돌하지 않는다 — 고정하는 건 티어이지 버전이 아니다).
   - 사람이 특정 슬라이스에 한해 다른 티어를 지시하면 따르되, 그 예외는 `loop-state.md` '마지막 액션'에 기록하고 다음 슬라이스에서 `opus` 로 되돌린다.
-- **전달·감독 채널** (`dispatch`): `subagent`(**기본** — Agent 툴) 또는 `pane`(옵트인 — Orca 터미널 + orchestration task/`worker_done`). **`implementer`와 직교한다** — 누가 구현하나(엔진)와 어떻게 전달·감독하나(채널)는 별개 축이다. 가르는 기준은 엔진도 슬라이스 길이도 아니라 **감독 필요성**과 **명세 모호성** 두 축이다:
-  - **기본은 `subagent`.** worker = 격리된 서브에이전트, 완료 보고 = 반환값. ack·Run 바인딩·handle 재해석 같은 전송 프로토콜이 통째로 없어 실패 표면이 작다. 곧 §IMPLEMENT.
-  - **`pane`으로 올리는 경우는 둘뿐이다.** (a) 사람이 진행을 지켜보며 왕복을 태우기 전에 방향을 틀어야 하는 슬라이스, (b) **명세 모호성이 높아 `ask`/`reply`로 왕복을 아낄 수 있는 슬라이스** — PLAN-DEFECT는 왕복 +1이고 한도가 3이라(§REVIEW·§REPLAN), 워커가 물어보면 30초에 풀릴 모호함을 REPLAN으로 돌리면 예산이 빨리 마른다. 코드 변경 0건으로 왕복 하나가 날아간 전례가 있다.
-  - **"장시간이니까 `pane`"은 근거가 아니다.** pane 워커가 브레인 세션보다 오래 사는 성질은 워커 pane을 브레인과 함께 닫는 운용에서는 쓰이지 않는다 — 인계된 pane이 다음 세션에 이미 사라져 워커 유실로 처리된 실측이 있다. 슬라이스가 길다는 이유만으로 `pane`을 고르지 마라.
-  - **읽기 위주·짧음·압축 요약만 반환 → 격리 reviewer/subagent.** §STATE·§DONE은 언제나 Claude 서브에이전트다. 슬라이스 리뷰어는 worker 가 자기 안에서 띄우므로(§IMPLEMENT 4) `dispatch` 값과 무관하다.
-  - `pane`을 고른 경우의 전제: Orca 런타임 실행 + Settings > Experimental 의 orchestration 활성화. `orca orchestration task-list --json`이 `ok:true`면 사용 가능, 아니면 `subagent`로 되돌리고 그 사실을 `loop-state.md`에 기록한다.
 - **슬라이스 출하 토글** (`autoSliceCommit`): **기본값으로 흘려보내지 말고 여기서 사람에게 한 번 묻는다**(lite 는 §LITE 2 의 승인 게이트에서 함께 묻는다). 리뷰·재검증을 통과한 슬라이스를 사람 게이트 없이 출하 커밋하고 완료 처리할지를 정한다. 출하 커밋과 완료 확인은 하나의 출하 게이트로 묶여 있다(§REVIEW 출하 절차) — 게이트에서 슬라이스가 작업 트리로 돌아와 검증 표면이 되고, 출하 커밋은 push 되지 않은 로컬 피처 브랜치 커밋이라 커밋한 뒤 따로 확인할 머지 단계가 없다. worker 의 체크포인트 커밋은 이 토글과 무관하다. 켜면 하류의 사람 게이트는 테스트로 확인되지 않는 수용기준·PLAN-DEFECT 재계획·왕복 한도 하드스톱·dev 머지(+배포/외부 부수효과 실행 승인)만 남는다. **이전 루프의 선택을 기본값·권장 근거로 끌어오지 않는다.** 답이 없으면 `false` 로 기록한다(무응답 ≠ 승인). 구 `loop-state.md` 의 `allowSliceCommitAndPr` 는 같은 뜻으로 읽고, `autoSliceMerge`·`sliceBranchModel` 은 무시한다.
-- **`dispatch` 확정**: 기본값에 흘려보내지 말고 여기서 한 번 명시적으로 정한다. §0-B 의 두 축(감독 필요성·명세 모호성)으로 슬라이스 목록을 훑어, `pane`이 필요한 슬라이스가 있으면 **그 사실과 대상 슬라이스 id를 함께** 기록한다. 없으면 `subagent`로 적는다. 기본값은 타이브레이커일 뿐이며, 명세가 모호한 슬라이스를 기본값에 떠밀면 왕복 예산으로 되돌아온다.
 
 ---
 
@@ -104,7 +97,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 두뇌는 이 요약만 소비한다. 상류(아직 이슈 없음)에서는 STATE가 가볍다 — 직접 확인해도 됨.
 
-`dispatch: pane` 배선이면 요약을 받은 뒤 두뇌가 직접 `orca orchestration task-list --run <run> --json` 을 **한 번** 돌린다(가볍고 raw 가 아니다). **이 task 레코드가 완료 판정의 정본이고 메시지 큐는 아니다** — `worker_done` 은 task 의 `status: completed` + `result`(`{provenance:"worker_report", outcome, subject, body, filesModified, completedAt}`) 로 **내구적으로** 남지만, 메시지 배치는 ack 누락 한 번으로 영영 안 나올 수 있다(§IMPLEMENT 의 `--ack` 규칙). 그러니 **메시지가 안 왔다는 이유로 "아직 작업 중"이라고 판단하지 마라 — 항상 `task-list` 로 대조한다.** `in_progress` 슬라이스의 task 가 `completed`면 `worker_done` 을 놓친 것 — 그 task 의 `result` 를 완료 보고로 그대로 소비해 Progress log 에 PERSIST 하고 `in_review` 로 전이한 뒤 DECIDE 로 간다. `failed`거나 task 가 사라졌으면 워커 유실로 보고 해당 슬라이스를 `ready` 로 되돌린다(왕복 카운트는 올리지 않는다 — 계획·코드 결함이 아니다).
+`in_progress` 슬라이스가 있는데 이 세션에서 실행 중인 worker 도, 그 완료 보고도 없으면(브레인 세션이 바뀌었거나 worker 가 죽음) 워커 유실로 보고 해당 슬라이스를 `ready` 로 되돌린다(왕복 카운트는 올리지 않는다 — 계획·코드 결함이 아니다).
 
 ### DECIDE (페이즈 판정)
 
@@ -149,40 +142,19 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 1. `blocked_by` 해소된 `ready` 슬라이스 1개 선택. `target`이 있으면 매핑으로 작업 repo·검증 명령 해석.
 2. 작업 위치 준비: worktree나 슬라이스 브랜치를 만들지 않는다. 부모 세션의 현재 cwd·피처/통합 브랜치를 자식 worker가 그대로 사용한다. **dispatch 직전 HEAD SHA를 이슈 Progress log에 기록**한다. 이 슬라이스의 첫 dispatch(DONE 에서 되돌린 슬라이스면 되돌린 뒤 첫 dispatch) 직전 SHA 가 **슬라이스 base** 로, 출하 게이트의 reset 지점이 된다. **리뷰 base** 는 직전에 두 축 리뷰를 받은 체크포인트 커밋이고, 없으면 슬라이스 base 다 — 수정 왕복은 수정분만, 유실 뒤 재구현은 슬라이스 전체를 리뷰하게 된다.
-3. **worker = 엔진(`implementer`) × 채널(`dispatch`)** — 둘 다 §0-B 배선. 어느 조합이든 넘기는 컨텍스트는 **이슈 파일 경로 + 본문 그 자체**(불변식 7)와 아래 4항 컨트랙트뿐이다 — worker 는 상류 대화를 못 본다. worker 는 부모의 자식 세션으로 dispatch하며 cwd를 바꾸지 않는다. 부모는 worker가 끝날 때까지 다른 쓰기 작업이나 다음 worker를 시작하지 않는다. 핵심 ADR 제약은 이슈 본문에 인라인돼 있어야 한다.
+3. **worker = 격리 서브에이전트.** 넘기는 컨텍스트는 **이슈 파일 경로 + 본문 그 자체**(불변식 7)와 아래 4항 컨트랙트뿐이다 — worker 는 상류 대화를 못 본다. worker 는 부모의 자식 세션으로 dispatch하며 cwd를 바꾸지 않는다. 부모는 worker가 끝날 때까지 다른 쓰기 작업이나 다음 worker를 시작하지 않는다. 핵심 ADR 제약은 이슈 본문에 인라인돼 있어야 한다.
 
-   **`dispatch: pane`** (옵트인 — §0-B 의 두 축에 걸릴 때만. 엔진 무관 — `--command`만 `claude --model opus`(기본)/`codex`(옵트인)로 갈린다):
-   ```bash
-   orca terminal create --worktree active --title <PREFIX>-NNN-worker --command "claude --model opus" --json
-   orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
-   orca orchestration task-create --spec "<이슈 본문 + 4항 컨트랙트 + 하드금지>" --json
-   orca orchestration dispatch --task <task_id> --to <handle> --inject --json
-   ```
-   - **엔진 플래그는 경로마다 이름이 다르다.** 위 4단계는 `terminal create --command` 로 엔진을 고르지만, 감독형 원샷 경로 `orca orchestration worker-start --task <id> --worktree current --agent <claude|codex>` 는 **`--agent`** 로 고른다(terminal 생성 + dispatch 를 한 번에; Run 바인딩 필요). 어느 쪽을 쓰든 값은 `implementer` 를 그대로 따른다 — 기본은 `claude`.
-   - **`--agent` 에는 모델 셀렉터가 없다.** 그래서 `implementer: claude` 에서 opus 고정(§0)을 지키려면 원샷 `--agent claude` 대신 **`terminal create --command "claude --model opus"` 로 pane 을 먼저 띄우고 `worker-start --task <id> --terminal <handle>`** 로 붙인다(`worker-start` 는 `--agent` 대신 `--terminal <handle>` 을 받는다). 감독 기능은 그대로 얻으면서 모델을 강제할 수 있다. `--agent claude` 로 그냥 띄우면 그 pane 은 사용자 기본 모델을 쓰므로 opus 보장이 깨진다.
-   - `--inject` 가 넣는 건 orchestration 라이프사이클 프리앰블뿐이다. **4항 워커 컨트랙트와 하드금지는 `--spec` 본문에 직접 실어야 한다** — 프리앰블은 레포 규약을 모른다.
-   - 완료 대기는 둘 중 하나. **(a) 비동기(권장 — 불변식 3 정합)**: dispatch 후 PERSIST→REPORT 하고 턴 종료. 다음 호출의 STATE 가 완료를 줍는다. **(b) 동기**: `orca orchestration check --wait --types worker_done,escalation,decision_gate --timeout-ms 900000 --json`. 타임아웃이나 `count:0`은 실패가 아니라 체크포인트 — 재대기한다. heartbeat·터미널 활동은 "살아있음"이지 완료가 아니므로 워커를 죽이지 않는다.
-   - **`check` 는 반드시 직전 배치를 `--ack` 하면서 부른다** — 이걸 빠뜨리면 완료 신호를 영구히 못 받는다. 바인딩된 Run 의 `check` 는 "가장 오래된 **미확인(unacknowledged)** FIFO 배치"를 돌려주고, `--ack <deliveryId>` 하기 전까지 **같은 배치를 계속 재전송한다**. 그래서 heartbeat 배치 하나를 ack 없이 두면 그 뒤에 도착한 `worker_done` 이 머리에 막혀(head-of-line blocking) 아무리 다시 `check` 해도 heartbeat 만 나온다. 규칙:
-     1. 매 `check` 는 **직전 응답의 `deliveryId` 를 `--ack` 로 넘긴다**: `orca orchestration check --run <run> --ack <직전 deliveryId> --json`. 첫 호출만 `--ack` 없이.
-     2. 배치 안의 메시지를 **전부 처리한 뒤에** ack 한다(ack 는 다음 호출에서 일어나므로, 처리 못 한 배치를 남긴 채 다음 `check` 를 부르지 않는다).
-     3. 응답의 `deliveryId` 를 다음 `check` 까지 들고 있어야 하므로 **`loop-state.md` 의 '마지막 액션'에 기록**한다 — 세션이 갈려도 이어서 ack 할 수 있다.
-     4. heartbeat 로 배치가 낭비되는 걸 줄이려면 `--types worker_done,escalation,decision_gate` 를 함께 쓴다. 다만 타입 필터는 완화책일 뿐이고, **ack 누락은 필터로 못 막는다.**
-   - 워커의 `ask`(블로킹 질문)엔 `orca orchestration reply --id <msg_id> --body <답> --json`. `escalation` 은 PLAN-DEFECT 신호로 읽고 §REPLAN 으로 간다.
-   - **orchestration task 는 정본이 아니라 휘발성 전송 핸들이다.** `worker_done` 을 받으면 즉시 이슈 frontmatter + Progress log 에 PERSIST 한다(정본 순서는 불변식 2 그대로: frontmatter > 인덱스 > loop-state). orchestration 상태가 reset·재시작으로 날아가도 루프는 멀쩡해야 한다.
-   - **브레인은 워커 pane 의 출력을 읽지 않는다**(불변식 4). 완료 판정의 유일한 입력은 `worker_done` 의 body/payload 다. 워커가 규약을 어겨 페이로드가 비면 `terminal read` 로 긁지 말고 **격리 서브에이전트를 띄워 diff 로부터 완료 보고를 재구성**시킨다 — 이때 리뷰 보고도 없으므로 그 서브에이전트가 §IMPLEMENT 4 의 리뷰 절차(Matt `code-review`)까지 실행해 두 축 보고를 함께 반환한다. 사람은 pane 을 봐도 되고 오히려 봐야 한다 — 두뇌만 안 본다.
-
-   **`dispatch: subagent`** (**기본**): worker = 격리된 서브에이전트(general-purpose, fresh 컨텍스트, **`model: "opus"` 명시** — §0 의 워커 opus 고정은 이 채널에도 그대로 적용된다. 기본값 상속에 맡기지 말고 인자로 박는다). 두뇌 세션과 **별개 컨텍스트**로 띄운다(불변식 4 — self-review 방지). 기본 엔진 `claude`에서 이 채널은 그대로 성립한다 — 브레인과 같은 모델이어도 컨텍스트가 완전히 분리돼야 하고, **브레인 자신이 구현을 대신 하면 안 된다**(그러면 §REVIEW가 self-review로 무너진다). 완료 보고는 서브에이전트 반환값. dispatch 후에는 PERSIST→REPORT 하고 턴을 닫는다 — 대기 중에 브레인이 다른 작업을 하면 컨텍스트가 자라 압축을 부른다.
-   - **브레인 세션이 끝나면 워커도 함께 죽는다.** 이건 이 채널의 확정된 성질이다. 반면 **컨텍스트 압축이 진행 중인 백그라운드 서브에이전트를 죽이는지는 아직 실측되지 않았다** — 슬라이스 도중 압축이 일어나면 그 사실과 완료 알림 수신 여부를 `loop-state.md` '마지막 액션'에 반드시 기록한다. 이 관측이 쌓이기 전까지 "압축은 안전하다"고 가정하지 마라. 워커가 죽었으면 §STATE 의 유실 처리(슬라이스를 `ready`로 되돌리고 왕복 카운트는 올리지 않음)를 그대로 적용한다.
-   - 옵트인 `implementer: codex` 의 기본 경로는 `pane` 이다(별도 Codex 위임 서브에이전트를 쓸 거면 그 경로를 `loop-state.md`에 적어둔다).
-4. worker 구현 컨트랙트 (**엔진 무관 공통**):
+   Agent 툴의 general-purpose 서브에이전트로 띄운다(fresh 컨텍스트, **`model: "opus"` 명시** — 기본값 상속에 맡기지 말고 인자로 박는다). 두뇌 세션과 **별개 컨텍스트**로 띄운다(불변식 4 — self-review 방지). 브레인과 같은 모델이어도 컨텍스트가 완전히 분리돼야 하고, **브레인 자신이 구현을 대신 하면 안 된다**(그러면 §REVIEW가 self-review로 무너진다). 완료 보고는 서브에이전트 반환값. dispatch 후에는 PERSIST→REPORT 하고 턴을 닫는다 — 대기 중에 브레인이 다른 작업을 하면 컨텍스트가 자라 압축을 부른다.
+   - **브레인 세션이 끝나면 워커도 함께 죽는다.** 이건 확정된 성질이다. 반면 **컨텍스트 압축이 진행 중인 백그라운드 서브에이전트를 죽이는지는 아직 실측되지 않았다** — 슬라이스 도중 압축이 일어나면 그 사실과 완료 알림 수신 여부를 `loop-state.md` '마지막 액션'에 반드시 기록한다. 이 관측이 쌓이기 전까지 "압축은 안전하다"고 가정하지 마라. 워커가 죽었으면 §STATE 의 유실 처리를 그대로 적용한다.
+4. worker 구현 컨트랙트:
    - **절차 골격 = `implement` 스킬.** worker 는 `<plugin-root>/skills/implement/SKILL.md` 를 Read 로 읽고 그 절차(`tdd` → 테스트 → 커밋 → 리뷰)를 따른다(수동 전용 스킬이라 Skill 도구로는 못 부른다). 아래 항목이 원문을 덮어쓰는 지점이고, 원문의 순서·번호가 바뀌어도 이 뜻대로 적용한다: 원문의 커밋은 아래 **체크포인트 커밋** 규칙으로, 원문의 리뷰는 아래 **구현 직후 리뷰** 규칙으로 수행한다. worker 는 리뷰 보고를 반환하는 것으로 끝낸다 — 리뷰 지적의 수정과 수정 커밋(원문의 'commit any fixes on top')은 브레인 판정 뒤 fresh worker 몫이다(§REVIEW). 티켓은 넘겨받은 이슈 파일이 정본이다.
    - 세로 슬라이스 end-to-end(schema→API→(UI)→test). 테스트는 **`tdd` 스킬을 Skill 도구로 호출**해 red→green 으로 쓰되, **PRD 에 기록된 합의 seam 에서만** 쓴다 — `tdd` 의 "seam 을 사용자와 확인" 단계는 `to-spec` 2단계의 합의 기록으로 갈음한다(worker 는 사용자에게 물을 수 없다). 필요한 seam 이 PRD 에 없으면 새로 정하지 말고 `PLAN-DEFECT`. **새 테스트 추가는 허용, 기존 테스트 파일 수정은 금지**(아래 하드 금지).
    - 컴파일/테스트는 발견된 명령(§0)으로.
    - **하드 금지**(레포 CLAUDE.md/AGENTS.md 준수): 테스트 파일 수정·마이그레이션 변경·API 계약 변경·scaffold 엔티티 직접 수정·비밀 커밋·비즈니스 로직 추측(모르면 `PLAN-DEFECT`).
    - 구현 중에는 레포에서 발견한 빠른 빌드·집중 테스트를 수시로 돌리고, **구현을 마치면 전체 테스트를 1회** 실행한다(`implement` 절차 ②). 실패하면 고치거나 `PLAN-DEFECT`로 되돌리고, 실패 상태를 리뷰로 넘기지 않는다. 통과한 상태 그대로 체크포인트 커밋하고, 완료 보고에 전체 테스트의 명령·exit code·실패 목록과 **그 체크포인트 커밋 SHA** 를 남긴다 — 출하 절차가 재검증 생략 여부를 이 커밋으로 판정한다.
    - **체크포인트 커밋(`implement` 의 커밋)**: `git status`와 리뷰 base 대비 변경을 확인해 **이슈에 필요한 파일만 stage**하고, `git diff --cached --name-only` 가 그 파일만 담았는지 확인한 뒤 현재 피처 브랜치에 커밋한다. 메시지는 `checkpoint(<이슈 id>): <한 줄>` — 출하 게이트가 이 접두어로 체크포인트를 가려낸다. push 하지 않는다. untracked 구현 파일은 포함하고, 기존 사용자 변경·생성된 캐시·lockfile 등 범위 밖 파일과 영속 문서·루프 작업물(`references/local-feature-docs.md` §커밋 분류)은 작업 트리에 남긴다 — 문서 커밋은 브레인이 출하 절차에서 따로 한다. 체크포인트 커밋은 `autoSliceCommit` 값과 무관하게 한다(feature-loop 호출 자체가 이 커밋에 대한 opt-in 이다). 피처 브랜치에 남는 출하 커밋은 브레인이 출하 게이트 뒤에 만든다.
-   - **구현 직후 리뷰(`implement` 의 리뷰)**: Matt 판 `<plugin-root>/skills/code-review/SKILL.md` 를 Read 로 읽고 그 절차를 수행한다. **Skill 도구로 `code-review` 를 부르지 않는다** — 그 이름은 Claude Code 내장 리뷰로 해석된다. 내장 `code-review` 는 여기서 쓰지 않는다(§DONE 전용). 체크포인트 커밋을 마친 뒤 실행하며, 원문 대비 덮어쓰는 입력은 넷이다: (1) 기준점 = **리뷰 base**(§IMPLEMENT 2)이고 diff 는 원문대로 `<리뷰 base>..HEAD` 에 `git status` 를 더한다 — 커밋에서 빠진 untracked 구현 파일·범위 밖 혼입도 지적 대상; (2) Spec 소스 = 이슈 파일 + `prd.md` 경로, 그리고 전체 테스트 기록(명령·exit code·실패 목록)을 함께 넘겨 **수용기준 체크박스를 diff·테스트 기록과 대조**시킨다; (3) Standards 소스 = 레포 CLAUDE.md/AGENTS.md(있으면 CODING_STANDARDS.md 포함) + 원문의 코드 스멜 기준선; (4) 두 리뷰어는 worker 와 같은 엔진·모델 티어로 띄운다(`implementer: claude` 면 `model: "opus"`). **worker 는 지적을 스스로 고치지 않는다** — 고친 코드는 리뷰받지 않은 코드가 된다. 두 보고를 편집·선별 없이 원문 그대로 완료 보고에 싣는다.
-   - 완료 보고: 체크포인트 커밋 SHA 와 파일 목록, 작업 트리에 남긴 파일과 이유, 실행한 명령+exit code, **두 축 리뷰 보고 원문**(Standards·Spec), 잔여 위험. (`pane` 채널이면 이걸 `worker_done` **한 번**으로 보내고 턴을 끝낸다. 계획 결함이면 이슈에 PLAN-DEFECT append 후 `escalation`.)
+   - **구현 직후 리뷰(`implement` 의 리뷰)**: Matt 판 `<plugin-root>/skills/code-review/SKILL.md` 를 Read 로 읽고 그 절차를 수행한다. **Skill 도구로 `code-review` 를 부르지 않는다** — 그 이름은 Claude Code 내장 리뷰로 해석된다. 내장 `code-review` 는 여기서 쓰지 않는다(§DONE 전용). 체크포인트 커밋을 마친 뒤 실행하며, 원문 대비 덮어쓰는 입력은 넷이다: (1) 기준점 = **리뷰 base**(§IMPLEMENT 2)이고 diff 는 원문대로 `<리뷰 base>..HEAD` 에 `git status` 를 더한다 — 커밋에서 빠진 untracked 구현 파일·범위 밖 혼입도 지적 대상; (2) Spec 소스 = 이슈 파일 + `prd.md` 경로, 그리고 전체 테스트 기록(명령·exit code·실패 목록)을 함께 넘겨 **수용기준 체크박스를 diff·테스트 기록과 대조**시킨다; (3) Standards 소스 = 레포 CLAUDE.md/AGENTS.md(있으면 CODING_STANDARDS.md 포함) + 원문의 코드 스멜 기준선; (4) 두 리뷰어는 worker 와 같은 `model: "opus"` 로 띄운다. **worker 는 지적을 스스로 고치지 않는다** — 고친 코드는 리뷰받지 않은 코드가 된다. 두 보고를 편집·선별 없이 원문 그대로 완료 보고에 싣는다.
+   - 완료 보고: 체크포인트 커밋 SHA 와 파일 목록, 작업 트리에 남긴 파일과 이유, 실행한 명령+exit code, **두 축 리뷰 보고 원문**(Standards·Spec), 잔여 위험. (계획 결함이면 이슈에 PLAN-DEFECT 를 append 하고 그 사실을 보고한다.)
 5. 상태 전이: dispatch 시 `ready → in_progress`, 구현·전체 테스트·체크포인트 커밋·두 축 리뷰 보고까지 완료 시 `in_progress → in_review`.
 
 > worker 는 리뷰를 '띄우고 원문 그대로 전달'만 한다. 리뷰어는 별도 컨텍스트이고, 판정은 아래 REVIEW 의 브레인이 한다 — 이 판정이 load-bearing 이다.
