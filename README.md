@@ -2,7 +2,7 @@
 
 기능 하나를 **계획 → 구현 → 독립 두 축 리뷰 → 출하**까지 굴리는 Claude Code 오케스트레이션 스킬 `feature-loop` 와, 그 스킬이 내부에서 읽어 쓰는 하위 스킬 묶음입니다.
 
-- 규모를 스스로 판정해 **lite**(계획 문서 하나 + 승인 1회) 또는 **full**(grill → spec → tickets) 트랙으로 진행합니다.
+- 규모를 스스로 판정해 **lite**(계획 문서 하나 + 계획 승인 1회) 또는 **full**(grill → spec → tickets) 트랙으로 진행합니다.
 - 상태는 GitHub 이슈가 아니라 레포 로컬 `docs/ai-dev/<feature-slug>/` 마크다운에 둡니다. 세션이 끊겨도 같은 slug로 다시 부르면 이어갑니다.
 - 슬라이스마다 worker 가 구현하고, 격리된 두 리뷰어(Standards·Spec)가 리뷰하며, 판정과 머지는 사람이 합니다.
 
