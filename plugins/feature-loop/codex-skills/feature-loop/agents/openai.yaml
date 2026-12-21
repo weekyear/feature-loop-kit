@@ -1,0 +1,7 @@
+interface:
+  display_name: "Feature Loop"
+  short_description: "기능을 계획·구현·리뷰 수렴 루프로 진행"
+  default_prompt: "Use $feature-loop:feature-loop <feature-slug> to start or continue the repository-local feature loop."
+
+policy:
+  allow_implicit_invocation: false

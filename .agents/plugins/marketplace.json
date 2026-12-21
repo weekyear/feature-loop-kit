@@ -1,0 +1,20 @@
+{
+  "name": "feature-loop-kit",
+  "interface": {
+    "displayName": "Feature Loop Kit"
+  },
+  "plugins": [
+    {
+      "name": "feature-loop",
+      "source": {
+        "source": "local",
+        "path": "./plugins/feature-loop"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
