@@ -39,7 +39,7 @@ $feature-loop:feature-loop <feature-slug>
 
 | 스킬 | 출처 |
 |---|---|
-| `feature-loop` | 이 레포 |
+| `feature-loop`, `cross-repo-handoff` | 이 레포 |
 | `to-spec`, `to-tickets`, `code-review` | [mattpocock/skills](https://github.com/mattpocock/skills) 를 로컬 문서 워크플로에 맞게 수정 |
 | `grill-with-docs`, `grilling`, `domain-modeling`, `implement`, `tdd`, `codebase-design`, `retro`, `writing-for-agents` | mattpocock/skills 원본 그대로 |
 
