@@ -99,7 +99,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 - **로컬 문서 규칙**: `references/local-feature-docs.md`를 읽는다. 워크스페이스는 항상 **`<홈 레포>/docs/ai-dev/<feature-slug>/`** — 없으면 이 스킬이 **생성**한다(`docs/ai-dev/`까지 lazily `mkdir -p`). PRD·이슈·상태·loop-state·handoff가 전부 여기 산다.
 - **ADR/글로서리**: `docs/adr/`, `GLOSSARY.md` (없으면 `grill-with-docs` 가 부르는 `domain-modeling` 이 lazily 생성). 정본 위치 그대로 — 워크스페이스에 중복 저장 금지. **레거시 `CONTEXT.md` 만 있고 `GLOSSARY.md` 가 없는 레포면 GRILL 전에 멈추고** 이름 전환(`git mv CONTEXT.md GLOSSARY.md` + 참조 갱신)을 사람에게 확인받는다 — 그대로 진행하면 `domain-modeling` 이 두 번째 글로서리를 새로 만들어 용어 정본이 둘로 갈라진다.
 - **통합 브랜치와 base**: 레포 지침의 PR 타깃을 확인한다. 지침에 없으면 원격 기본 브랜치, 원격이 없으면 확인된 로컬 통합 브랜치를 사용한다. 브랜치와 base를 식별할 수 없으면 사용자에게 확인한다. 확인한 값을 `loop-state.md`에 기록해 피처 브랜치 생성과 §DONE 검토·머지에 사용한다.
-- **target 매핑** (멀티레포/멀티영역 기능일 때만): 이슈 frontmatter의 `target` 키 → {repo 절대경로, 작업 브랜치, 검증 명령}. 트래커는 언제나 홈 레포에 산다 — 다른 레포에서 작업해도 상태·로그는 홈 레포 이슈 파일에 기록.
+- **target 매핑** (멀티레포/멀티영역 기능일 때만): 이슈 frontmatter의 `target` 키 → {repo 절대경로, 작업 브랜치, 검증 명령}. 트래커는 언제나 홈 레포에 산다 — 다른 레포에서 작업해도 상태·로그는 홈 레포 이슈 파일에 기록. **홈이 아닌 레포가 하나라도 있으면 `references/multi-repo-target.md` 를 읽는다** — 다른 레포의 규칙은 자동으로 적용되지 않으므로 규칙 목록·승인·리뷰·출하·DONE 을 그 문서대로 한다.
 
 ### 0-B. 하류 배선 (첫 IMPLEMENT 전, 재진입 시 미확인 승인과 설정 확인)
 
@@ -179,7 +179,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 ## IMPLEMENT — worker 위임 (순차)
 
-1. `blocked_by` 해소된 `ready` 슬라이스 1개 선택. `target`이 있으면 매핑으로 작업 repo·검증 명령 해석.
+1. `blocked_by` 해소된 `ready` 슬라이스 1개 선택. `target`이 있으면 매핑으로 작업 repo·검증 명령 해석. target 이 홈 레포가 아니면 `references/multi-repo-target.md` §1 준비를 마친 뒤 dispatch 하고, 2~4항에 그 문서 §2·§3 을 더해 worker 에 전달한다.
 2. 작업 위치 준비: 부모와 worker는 같은 작업 트리와 피처 브랜치를 사용한다. 피처 브랜치가 없거나 통합 브랜치에 있으면 §0-A의 base에서 피처 브랜치를 확보하고 작업 위치를 확인한다. 사용자 변경과 충돌하면 작업을 멈춘다. **dispatch 직전 HEAD SHA를 이슈 Progress log에 기록**한다. 이 슬라이스의 첫 dispatch(DONE 에서 되돌린 슬라이스면 되돌린 뒤 첫 dispatch) 직전 SHA 가 **슬라이스 base** 로, 출하 게이트의 reset 지점이 된다. **리뷰 base** 는 직전에 두 축 리뷰를 받은 체크포인트 커밋이고, 없으면 슬라이스 base 다 — 수정 왕복은 수정분만, 유실 뒤 재구현은 슬라이스 전체를 리뷰하게 된다.
 3. **격리 서브에이전트에 위임한다.** Claude Code의 Agent 도구로 열고 `model: "opus"`와 §EFFORT 표에서 고른 `effort`를 지정한다. 이슈 파일 경로와 본문, 트랙의 계획 문서, 작업 위치·브랜치와 4항을 전달한다. worker는 첫 명령으로 위치·브랜치를 확인한다. 상위 세션은 worker가 끝날 때까지 같은 작업 트리에 쓰거나 새 구현 worker를 시작하지 않는다.
 
@@ -201,6 +201,8 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 > worker 는 리뷰를 '띄우고 원문 그대로 전달'만 한다. 리뷰어는 별도 컨텍스트이고, 판정은 아래 REVIEW 의 브레인이 한다 — 이 판정이 load-bearing 이다.
 
 ## REVIEW — 두 축 보고 판정 → 수정 수렴 → 전체 재검증 → 출하 게이트 → 출하 커밋·완료
+
+> target 이 홈 레포가 아닌 슬라이스는 `references/multi-repo-target.md` §3·§4 를 함께 적용한다.
 
 리뷰 판정은 §IMPLEMENT 4에서 실행한 Standards·Spec 보고 원문을 근거로 한다. 보고를 이슈에 남긴다. 보고가 유실되면 §STATE의 복구 절차에 따라 체크포인트와 테스트 증거를 확인하고 빠진 리뷰를 회수하거나 다시 실행한 뒤 판정한다.
 
@@ -237,6 +239,8 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 ---
 
 ## DONE — 피처 완결 딥 패스 + 통합 브랜치 머지 게이트
+
+> 여러 레포를 바꾼 피처는 아래 1~3 을 레포마다 한다(`references/multi-repo-target.md` §5).
 
 모든 슬라이스가 `done`/`cancelled`면 통합 브랜치 머지 직전에 한 번:
 
