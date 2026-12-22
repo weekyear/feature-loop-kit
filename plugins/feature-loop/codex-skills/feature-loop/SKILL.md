@@ -44,10 +44,10 @@ description: "\uac1c\ubc1c \uad6c\ud604\uc758 \ub2e8\uc77c \uc9c4\uc785\uc810. \
 | 구현 worker — 위험 슬라이스: 스키마·데이터 마이그레이션, 동시성, 결제·구독, 인증·권한, 외부 시스템 연동 중 하나라도 해당하거나 판단이 애매함 | `high` |
 | 구현 worker — 리뷰 지적 수정 | `high` |
 | Standards·Spec 리뷰어, DONE 딥 패스 | `high` |
-| 유실 복구 | 원래 worker와 같은 값 |
+| 유실 복구 | 이슈 Progress log에 적힌 원래 worker의 값, 기록이 없으면 `high` |
 
 - 표에 없는 서브에이전트는 지정하지 않는다.
-- 사람이 슬라이스의 effort를 지시하면 그 값을 쓰고, 다음 슬라이스부터 표로 돌아온다.
+- 사람이 슬라이스의 effort를 지시하면 이슈 Progress log에 적고, 그 슬라이스의 모든 구현 worker(수정·재실행 포함)에 표보다 우선 적용한다. 리뷰어는 표를 따르고, 다음 슬라이스부터는 worker도 표로 돌아온다.
 - 현재 spawn 도구가 추론 강도 값을 받지 않으면 생략하고 진행하며, 그 사실을 `loop-state.md`의 활성 worker 줄에 적는다.
 - 브레인 세션의 effort는 사람이 정한다. 권장은 상류 `high`, 하류 `medium`이고 핸드오프 프롬프트로 알린다.
 
@@ -143,7 +143,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 - worker가 실행 중이거나 사용자 답을 기다리고 있으면 같은 worker를 이어서 관리한다. 다음 구현 worker는 현재 worker가 종료된 뒤에 시작한다.
 - 완료 결과를 회수할 수 있으면 이슈에 기록하고 정상 완료 경로로 진행한 뒤 활성 worker 힌트를 지운다.
-- worker를 찾을 수 없거나 결과가 유실됐으면 원래 worker와 같은 모델·추론 티어의 새 복구 서브에이전트가 이슈 파일, 리뷰 base, 현재 작업 트리와 검증 증거를 직접 확인해 `{complete|incomplete|plan-defect|indeterminate, 근거}`만 반환한다. 두뇌는 raw diff를 읽지 않는다.
+- worker를 찾을 수 없거나 결과가 유실됐으면 원래 worker와 같은 모델에 §EFFORT의 유실 복구 effort를 지정한 새 복구 서브에이전트가 이슈 파일, 리뷰 base, 현재 작업 트리와 검증 증거를 직접 확인해 `{complete|incomplete|plan-defect|indeterminate, 근거}`만 반환한다. 두뇌는 raw diff를 읽지 않는다.
   - `complete`: 체크포인트 SHA·테스트 증거·두 축 리뷰 원문을 검증하고 정상 완료 경로로 진행한다. 리뷰가 유실됐으면 동일 리뷰 base에서 독립 리뷰를 다시 실행한다.
   - `incomplete`: 기존 변경을 보존하고 `in_progress → ready`, 활성 worker 힌트를 지운다. 인프라 유실이므로 `roundtrips`는 올리지 않는다.
   - `plan-defect`: §PLAN-DEFECT 계약에 따라 `needs-info`로 전이한다.
@@ -195,7 +195,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 2. 작업 위치 준비: 부모와 worker가 시작 위치에서 확인한 피처 워크트리·브랜치를 사용한다. 슬라이스마다 같은 위치를 재사용한다. **dispatch 직전 HEAD SHA를 이슈 Progress log에 기록**한다. 이 슬라이스의 첫 dispatch(DONE 에서 되돌린 슬라이스면 되돌린 뒤 첫 dispatch) 직전 SHA 가 **슬라이스 base** 로, 출하 게이트의 reset 지점이 된다. **리뷰 base** 는 직전에 두 축 리뷰를 받은 체크포인트 커밋이고, 없으면 슬라이스 base 다 — 수정 왕복은 수정분만, 유실 뒤 재구현은 슬라이스 전체를 리뷰하게 된다.
 3. **격리 서브에이전트에 위임한다.** Codex 기본 모델과 §EFFORT 표에서 고른 추론 강도를 지정한다. 이슈 파일 경로와 본문, 트랙의 계획 문서, 작업 위치·브랜치와 4항을 전달한다. worker는 첫 명령으로 위치·브랜치를 확인한다. 상위 세션은 worker가 끝날 때까지 같은 작업 트리에 쓰거나 새 구현 worker를 시작하지 않는다.
 
-   실행 직후 이슈를 `in_progress`로 기록하고 `loop-state.md`에 이슈 ID·서브에이전트 ID·시작 시각·모델 티어·effort와 고른 근거를 남긴다. 완료 보고는 서브에이전트 반환값에서 회수한다. 보고가 유실되면 §STATE의 복구 절차를 따른다.
+   실행 직후 이슈를 `in_progress`로 기록하고 `loop-state.md`에 이슈 ID·서브에이전트 ID·시작 시각·모델 티어·effort와 고른 근거를 남긴다. effort와 근거는 활성 worker 줄이 지워진 뒤에도 쓰이므로 이슈 Progress log에도 적는다. 완료 보고는 서브에이전트 반환값에서 회수한다. 보고가 유실되면 §STATE의 복구 절차를 따른다.
 
    사용자는 지원되는 클라이언트에서 워커 대화를 열어 진행을 확인하고 합의 범위 안의 후속 지시를 보낼 수 있다. 워커가 답이 필요한 질문을 반환하면 상위 세션에서 답을 확인한 뒤 같은 워커를 재개한다. 요구사항·수용기준·승인 범위의 변경은 `PLAN-DEFECT`로 올리고 상위 세션에서 확인해 이슈에 기록한다(§REPLAN).
 
@@ -252,7 +252,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 모든 슬라이스가 `done`/`cancelled`면 통합 브랜치 머지 직전에 한 번:
 
-1. **Codex 내장 리뷰 딥 패스(피처 단위 1회)**. full 트랙에서만 독립 Codex 서브에이전트(추론 강도 `high`)가 피처 브랜치 체크아웃에서 `codex exec review --base <통합 base>`를 실행한다. 실제 코드·AGENTS.md·관련 ADR에 대조한 finding과 기준 SHA를 반환한다. lite는 3단계로 간다.
+1. **Codex 내장 리뷰 딥 패스(피처 단위 1회)**. full 트랙에서만 독립 Codex 서브에이전트(추론 강도 `high`)가 피처 브랜치 체크아웃에서 `codex exec review -c model_reasoning_effort=high --base <통합 base>`를 실행한다(별도 프로세스라 서브에이전트의 추론 강도를 물려받지 않는다). 실제 코드·AGENTS.md·관련 ADR에 대조한 finding과 기준 SHA를 반환한다. lite는 3단계로 간다.
 2. **findings 처리**:
    - 심각(버그/보안) → 해당 슬라이스를 `done → ready`(코드 결함) 또는 `→ needs-info`(계획 결함, §PLAN-DEFECT)로 되돌려 하류 루프 재진입. 왕복 +1. 재구현·재리뷰 후 DONE으로 복귀.
    - 경미/무시 가능 → 이슈 `## Progress log`에 근거 기록 후 진행.
