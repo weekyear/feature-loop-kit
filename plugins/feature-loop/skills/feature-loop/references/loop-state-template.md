@@ -27,6 +27,12 @@
 | backend | <절대경로> | feature/<slug> | scripts/quick-build.sh |
 | frontend | <절대경로> | <브랜치> | npm run build |
 
+### target 규칙 (홈이 아닌 target 마다 — `references/multi-repo-target.md` §1)
+
+- <target>: 변경 승인 <미확인 | 승인 (<날짜>)> · 통합 base <origin/dev> · 워크트리 <절대 경로>
+  - 지침·Git·도구·선례: <경로 — 적용 범위 한 줄>
+  - 자동 검사: <훅 → 대신 실행할 명령 | 해당 없음과 이유>
+
 ## 설정
 
 - allowCheckpointCommits: <미확인 | 승인 (<날짜>) | 거절 (<날짜>)>   # §0-B 리뷰용 임시 커밋 생성·정리 답변
