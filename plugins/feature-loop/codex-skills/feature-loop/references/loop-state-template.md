@@ -20,7 +20,7 @@
 - 통합 브랜치: <머지 대상 브랜치>
 - 통합 base: <워크트리 생성과 검증에 쓸 Git ref>
 - 상류 docs 커밋: <SHA | 미커밋 — 첫 슬라이스 출하 게이트에서 올림>
-- implementer: codex  # 동일 모델·추론 티어의 Codex worker와 독립 리뷰어
+- implementer: codex  # 동일 모델의 Codex worker와 독립 리뷰어, 추론 강도는 §EFFORT
 
 ## target 매핑 (멀티레포/멀티영역 기능일 때만)
 
@@ -43,7 +43,7 @@
 - grill: <미완 | done (YYYY-MM-DD, ADR <번호 목록 | 없음>, 글로서리 <갱신 | 무변경>[, 출처: <결정 문서 링크>])>   # DECIDE 의 GRILL/PRD 판정 근거. 사람이 공유된 이해를 확인한 시점에만 done
 - 마지막 액션: <한 줄, 절대시각>
 - 이전 액션: <최근 3줄까지. 더 오래된 사실은 이슈 Progress log 가 정본>
-- 활성 worker: none  # 실행 중에는 이슈 ID, 서브에이전트 ID, 시작 시각, 모델 티어를 기록하고 완료 결과를 이슈에 남긴 뒤 지운다.
+- 활성 worker: none  # 실행 중에는 이슈 ID, 서브에이전트 ID, 시작 시각, 모델 티어, effort와 고른 근거를 기록하고 완료 결과를 이슈에 남긴 뒤 지운다.
 
 ## 슬라이스
 

@@ -34,6 +34,24 @@ disable-model-invocation: true
 
 ---
 
+## 서브에이전트 effort (§EFFORT)
+
+서브에이전트를 띄울 때마다 작업 성격에 맞는 추론 강도를 Agent 호출의 `effort` 인자로 명시한다. 생략하면 세션이나 자신을 띄운 worker의 값을 물려받아 배정이 흐트러진다.
+
+| 서브에이전트 | effort |
+|---|---|
+| STATE 상태 요약 | `medium` |
+| 구현 worker — 일반 슬라이스 | `medium` |
+| 구현 worker — 위험 슬라이스: 스키마·데이터 마이그레이션, 동시성, 결제·구독, 인증·권한, 외부 시스템 연동 중 하나라도 해당하거나 판단이 애매함 | `high` |
+| 구현 worker — 리뷰 지적 수정 | `high` |
+| Standards·Spec 리뷰어, DONE 딥 패스 | `high` |
+| 유실 복구 | 원래 worker와 같은 값 |
+
+- 표에 없는 서브에이전트는 지정하지 않는다.
+- 사람이 슬라이스의 effort를 지시하면 그 값을 쓰고, 다음 슬라이스부터 표로 돌아온다.
+- Agent 도구에 `effort` 인자가 없는 버전이면 생략하고 진행하며, 그 사실을 `loop-state.md`의 활성 worker 줄에 적는다.
+- 브레인 세션의 effort는 사람이 정한다. 권장은 상류 `high`, 하류 `medium`이고 핸드오프 프롬프트로 알린다.
+
 ## 질문 진행 규칙
 
 - 선택지가 있는 결정과 승인은 **질문 도구를 우선 호출**한다. 결정에 필요한 근거를 짧게 제시하고, 각 선택의 결과를 설명한다. 권장안이 있으면 첫 선택지에 둔다.
@@ -104,7 +122,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 ### STATE (상태 재구성) — **서브에이전트에 위임**
 
-하류에서는 이슈 전문을 두뇌 컨텍스트에 넣지 않는다. 서브에이전트(general-purpose)를 띄워:
+하류에서는 이슈 전문을 두뇌 컨텍스트에 넣지 않는다. 서브에이전트(general-purpose, `effort: "medium"`)를 띄워:
 
 > "`docs/ai-dev/<slug>/`에서 `prd.md`·`lite-plan.md` 존재 및 계획 승인 여부, `issues/README.md` 인덱스, 각 이슈 파일의 frontmatter(id·status·target·blocked_by·roundtrips)와 최근 Progress log/Comments(특히 `PLAN-DEFECT`)를 수집하고, `docs/adr/`·`GLOSSARY.md`에서 이 기능 관련 결정을 확인하고, `loop-state.md`를 읽어라. frontmatter와 인덱스가 어긋나면 frontmatter 기준으로 보고하라. **압축된 상태 요약만** 반환하라: {현재 배선, 트랙·PRD·lite-plan·계획 승인 여부, 이슈별 (id·제목·status·target·roundtrips), 미해결 PLAN-DEFECT, allowCheckpointCommits, autoSliceCommit}."
 
@@ -163,9 +181,9 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 1. `blocked_by` 해소된 `ready` 슬라이스 1개 선택. `target`이 있으면 매핑으로 작업 repo·검증 명령 해석.
 2. 작업 위치 준비: 부모와 worker는 같은 작업 트리와 피처 브랜치를 사용한다. 피처 브랜치가 없거나 통합 브랜치에 있으면 §0-A의 base에서 피처 브랜치를 확보하고 작업 위치를 확인한다. 사용자 변경과 충돌하면 작업을 멈춘다. **dispatch 직전 HEAD SHA를 이슈 Progress log에 기록**한다. 이 슬라이스의 첫 dispatch(DONE 에서 되돌린 슬라이스면 되돌린 뒤 첫 dispatch) 직전 SHA 가 **슬라이스 base** 로, 출하 게이트의 reset 지점이 된다. **리뷰 base** 는 직전에 두 축 리뷰를 받은 체크포인트 커밋이고, 없으면 슬라이스 base 다 — 수정 왕복은 수정분만, 유실 뒤 재구현은 슬라이스 전체를 리뷰하게 된다.
-3. **격리 서브에이전트에 위임한다.** Claude Code의 Agent 도구로 열고 `model: "opus"`를 지정한다. 이슈 파일 경로와 본문, 트랙의 계획 문서, 작업 위치·브랜치와 4항을 전달한다. worker는 첫 명령으로 위치·브랜치를 확인한다. 상위 세션은 worker가 끝날 때까지 같은 작업 트리에 쓰거나 새 구현 worker를 시작하지 않는다.
+3. **격리 서브에이전트에 위임한다.** Claude Code의 Agent 도구로 열고 `model: "opus"`와 §EFFORT 표에서 고른 `effort`를 지정한다. 이슈 파일 경로와 본문, 트랙의 계획 문서, 작업 위치·브랜치와 4항을 전달한다. worker는 첫 명령으로 위치·브랜치를 확인한다. 상위 세션은 worker가 끝날 때까지 같은 작업 트리에 쓰거나 새 구현 worker를 시작하지 않는다.
 
-   실행 직후 이슈를 `in_progress`로 기록하고 `loop-state.md`에 이슈 ID·서브에이전트 ID·시작 시각·모델 티어를 남긴다. 완료 보고는 서브에이전트 반환값에서 회수한다. 보고가 유실되면 §STATE의 복구 절차를 따른다.
+   실행 직후 이슈를 `in_progress`로 기록하고 `loop-state.md`에 이슈 ID·서브에이전트 ID·시작 시각·모델 티어·effort와 고른 근거를 남긴다. 완료 보고는 서브에이전트 반환값에서 회수한다. 보고가 유실되면 §STATE의 복구 절차를 따른다.
 
    사용자는 지원되는 클라이언트에서 워커 대화를 열어 진행을 확인하고 합의 범위 안의 후속 지시를 보낼 수 있다. 워커가 답이 필요한 질문을 반환하면 상위 세션에서 답을 확인한 뒤 같은 워커를 재개한다. 요구사항·수용기준·승인 범위의 변경은 `PLAN-DEFECT`로 올리고 상위 세션에서 확인해 이슈에 기록한다(§REPLAN).
 
@@ -176,7 +194,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
    - **하드 금지**(레포 CLAUDE.md/AGENTS.md 준수): 승인 범위 밖 기존 테스트 변경·마이그레이션 변경·API 계약 변경·scaffold 엔티티 직접 수정·비밀 커밋·비즈니스 로직 추측(모르면 `PLAN-DEFECT`).
    - 구현 중에는 레포에서 발견한 빠른 빌드·집중 테스트를 수시로 돌리고, **구현을 마치면 전체 테스트를 1회** 실행한다(`implement` 절차 ②). 실패하면 고치거나 `PLAN-DEFECT`로 되돌리고, 실패 상태를 리뷰로 넘기지 않는다. 통과한 상태 그대로 체크포인트 커밋하고, 완료 보고에 전체 테스트의 명령·exit code·실패 목록과 **그 체크포인트 커밋 SHA** 를 남긴다 — 출하 절차가 재검증 생략 여부를 이 커밋으로 판정한다.
    - **체크포인트 커밋(`implement` 의 커밋)**: `git status`와 리뷰 base 대비 변경을 확인해 **이슈에 필요한 파일만 stage**하고, `git diff --cached --name-only` 가 그 파일만 담았는지 확인한 뒤 현재 피처 브랜치에 커밋한다. 메시지는 `checkpoint(<이슈 id>): <한 줄>` — 출하 게이트가 이 접두어로 체크포인트를 가려낸다. push 하지 않는다. untracked 구현 파일은 포함하고, 기존 사용자 변경·생성된 캐시·lockfile 등 범위 밖 파일과 영속 문서·루프 작업물(`references/local-feature-docs.md` §커밋 분류)은 작업 트리에 남긴다 — 문서 커밋은 브레인이 출하 절차에서 따로 한다. 체크포인트 커밋은 §0-B의 명시 승인 범위에서 한다. 피처 브랜치에 남는 출하 커밋은 브레인이 출하 게이트 뒤에 만든다.
-   - **구현 직후 리뷰(`implement` 의 리뷰)**: Matt 판 `<plugin-root>/skills/code-review/SKILL.md` 를 Read 로 읽고 그 절차를 수행한다. **Skill 도구로 `code-review` 를 부르지 않는다** — 그 이름은 Claude Code 내장 리뷰로 해석된다. 내장 `code-review` 는 여기서 쓰지 않는다(§DONE 전용). 체크포인트 커밋을 마친 뒤 실행하며, 원문 대비 덮어쓰는 입력은 넷이다: (1) 기준점 = **리뷰 base**(§IMPLEMENT 2)이고 diff 는 원문대로 `<리뷰 base>..HEAD` 에 `git status` 를 더한다 — 커밋에서 빠진 untracked 구현 파일·범위 밖 혼입도 지적 대상; (2) Spec 소스 = 이슈 파일 + 계획 문서 경로(full `prd.md`, lite `lite-plan.md`), 그리고 전체 테스트 기록(명령·exit code·실패 목록)을 함께 넘겨 **수용기준 체크박스를 diff·테스트 기록과 대조**시킨다; (3) Standards 소스 = 레포 CLAUDE.md/AGENTS.md(있으면 CODING_STANDARDS.md 포함) + 원문의 코드 스멜 기준선; (4) 두 리뷰어는 worker 와 같은 `model: "opus"` 로 띄운다. **worker 는 지적을 스스로 고치지 않는다** — 고친 코드는 리뷰받지 않은 코드가 된다. 두 보고를 편집·선별 없이 원문 그대로 완료 보고에 싣는다.
+   - **구현 직후 리뷰(`implement` 의 리뷰)**: Matt 판 `<plugin-root>/skills/code-review/SKILL.md` 를 Read 로 읽고 그 절차를 수행한다. **Skill 도구로 `code-review` 를 부르지 않는다** — 그 이름은 Claude Code 내장 리뷰로 해석된다. 내장 `code-review` 는 여기서 쓰지 않는다(§DONE 전용). 체크포인트 커밋을 마친 뒤 실행하며, 원문 대비 덮어쓰는 입력은 넷이다: (1) 기준점 = **리뷰 base**(§IMPLEMENT 2)이고 diff 는 원문대로 `<리뷰 base>..HEAD` 에 `git status` 를 더한다 — 커밋에서 빠진 untracked 구현 파일·범위 밖 혼입도 지적 대상; (2) Spec 소스 = 이슈 파일 + 계획 문서 경로(full `prd.md`, lite `lite-plan.md`), 그리고 전체 테스트 기록(명령·exit code·실패 목록)을 함께 넘겨 **수용기준 체크박스를 diff·테스트 기록과 대조**시킨다; (3) Standards 소스 = 레포 CLAUDE.md/AGENTS.md(있으면 CODING_STANDARDS.md 포함) + 원문의 코드 스멜 기준선; (4) 두 리뷰어는 worker 와 같은 `model: "opus"` 에 `effort: "high"` 를 지정해 띄운다. **worker 는 지적을 스스로 고치지 않는다** — 고친 코드는 리뷰받지 않은 코드가 된다. 두 보고를 편집·선별 없이 원문 그대로 완료 보고에 싣는다.
    - 완료 보고: 체크포인트 커밋 SHA 와 파일 목록, 작업 트리에 남긴 파일과 이유, 실행한 명령+exit code, **두 축 리뷰 보고 원문**(Standards·Spec), 잔여 위험. (계획 결함이면 이슈에 PLAN-DEFECT 를 append 하고 그 사실을 보고한다.)
 5. 상태 전이: dispatch 시 `ready → in_progress`, 구현·전체 테스트·체크포인트 커밋·두 축 리뷰 보고까지 완료 시 `in_progress → in_review`.
 
@@ -222,7 +240,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 모든 슬라이스가 `done`/`cancelled`면 통합 브랜치 머지 직전에 한 번:
 
-1. **내장 `code-review` 딥 패스(피처 단위 1회)**: 서브에이전트가 `Skill(code-review, "high <대상>")` 를 실행한다 — 대상은 피처 PR 이 있으면 PR 번호, 없으면 피처 브랜치이며 `--comment`·`--fix` 는 붙이지 않는다(보고만). 리뷰된 diff 의 base 가 `loop-state.md`에 기록한 통합 base와 다르면 그 사실을 판정과 함께 보고한다. finding 은 실제 코드와 대조 검증한다. 슬라이스마다 안 돌린 엔진 라인 리뷰를 여기서 amortize. 판정만 두뇌에 반환(불변식 4). 이 실행 자체는 자동 진행.
+1. **내장 `code-review` 딥 패스(피처 단위 1회)**: 서브에이전트(`effort: "high"`)가 `Skill(code-review, "high <대상>")` 를 실행한다 — 대상은 피처 PR 이 있으면 PR 번호, 없으면 피처 브랜치이며 `--comment`·`--fix` 는 붙이지 않는다(보고만). 리뷰된 diff 의 base 가 `loop-state.md`에 기록한 통합 base와 다르면 그 사실을 판정과 함께 보고한다. finding 은 실제 코드와 대조 검증한다. 슬라이스마다 안 돌린 엔진 라인 리뷰를 여기서 amortize. 판정만 두뇌에 반환(불변식 4). 이 실행 자체는 자동 진행.
 2. **findings 처리**:
    - 심각(버그/보안) → 해당 슬라이스를 `done → ready`(코드 결함) 또는 `→ needs-info`(계획 결함, §PLAN-DEFECT)로 되돌려 하류 루프 재진입. 왕복 +1. 재구현·재리뷰 후 DONE으로 복귀.
    - 경미/무시 가능 → 이슈 `## Progress log`에 근거 기록 후 진행.
