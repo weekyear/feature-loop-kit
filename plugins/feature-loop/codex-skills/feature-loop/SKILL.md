@@ -95,8 +95,8 @@ lite 진행 중 다음 중 하나가 드러나면 그 시점에 full 로 승급�
 상류(grill·PRD·to-tickets quiz·HANDOFF)를 아래 세 단계로 대신하고, 같은 세션에서 하류로 바로 잇는다. 하류(§IMPLEMENT·§REVIEW·§REPLAN)는 full 과 한 글자도 다르지 않다 — 이슈 파일 스키마도 같다.
 
 1. **탐색 (읽기 전용)**: 결정 출처(grill 노트·ADR·인계 프롬프트)와 바뀔 코드를 끝까지 읽는다. 무거운 탐색은 읽기 전용 explorer 서브에이전트로 밀고 요약만 받는다. 코드로 확인되는 사실은 묻지 않는다. 출처로 정해지지 않은 결정은 §질문 진행 규칙에 따라 묻는다. 완료 기준: 슬라이스마다 바뀔 파일·테스트 seam·수용기준을 적을 수 있다.
-2. **계획 문서 + 승인 게이트**: `<plugin-root>/skills/feature-loop/references/lite-plan-template.md` 로 `docs/ai-dev/<slug>/lite-plan.md` 를 쓴다(문제·결정 출처·슬라이스별 What to build·수용기준·테스트 seam·지킬 것). 계획을 요약하고 슬라이스·테스트 seam을 한 줄씩 제시한 뒤 계획 승인을 묻는다. 승인되면 `loop-state.md`에 `plan: approved (<날짜>)`를 기록한다. 이어서 §0-B의 리뷰용 임시 커밋 승인, `autoSliceCommit` 설정을 순서대로 하나씩 확인한다. 각 답을 즉시 기록한다. 이미 계획 승인 기록이 있으면 계획을 재사용하고 남은 승인·발행 단계부터 이어간다.
-3. **발행 + 하류 진입**: 승인된 슬라이스를 `issues/NNN-*.md` 와 인덱스 README 로 발행한다(스키마는 `references/local-feature-docs.md`, 이슈 본문은 lite-plan 의 해당 슬라이스 절을 자체 완결로 옮긴다). `loop-state.md` 에 `track: lite` + §0-A·§0-B 배선(빌드·테스트·피처 브랜치·implementer=codex·리뷰용 임시 커밋 승인·autoSliceCommit)을 한 번에 적는다. 시작 위치에서 확보한 피처 워크트리·브랜치를 사용한다. HANDOFF 는 하지 않고 같은 세션에서 IMPLEMENT 로 간다.
+2. **계획 문서 + 승인 게이트**: `<plugin-root>/skills/feature-loop/references/lite-plan-template.md` 로 `docs/ai-dev/<slug>/lite-plan.md` 를 쓴다(문제·결정 출처·슬라이스별 What to build·수용기준·테스트 seam·지킬 것). 계획을 요약하고 슬라이스·테스트 seam을 한 줄씩 제시한 뒤 계획 승인을 묻는다. 승인되면 `loop-state.md`에 `plan: approved (<날짜>)`를 기록한다. 이어서 §0-B의 `autoSliceCommit` 설정을 확인하고 답을 즉시 기록한다. 이미 계획 승인 기록이 있으면 계획을 재사용하고 남은 승인·발행 단계부터 이어간다.
+3. **발행 + 하류 진입**: 승인된 슬라이스를 `issues/NNN-*.md` 와 인덱스 README 로 발행한다(스키마는 `references/local-feature-docs.md`, 이슈 본문은 lite-plan 의 해당 슬라이스 절을 자체 완결로 옮긴다). `loop-state.md` 에 `track: lite` + §0-A·§0-B 배선(빌드·테스트·피처 브랜치·implementer=codex·autoSliceCommit)을 한 번에 적는다. 시작 위치에서 확보한 피처 워크트리·브랜치를 사용한다. HANDOFF 는 하지 않고 같은 세션에서 IMPLEMENT 로 간다.
 
 lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건너뛰고 §DONE 3(통합 브랜치 머지 게이트)부터 한다 — 슬라이스마다 두 축 리뷰를 이미 받았다. 리포트에 "딥 패스를 원하면 요청" 한 줄을 둔다.
 
@@ -112,18 +112,15 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 - **ADR/글로서리**: `docs/adr/`, `GLOSSARY.md` (없으면 `grill-with-docs` 가 부르는 `domain-modeling` 이 lazily 생성). 정본 위치 그대로 — 워크스페이스에 중복 저장 금지. **레거시 `CONTEXT.md` 만 있고 `GLOSSARY.md` 가 없는 레포면 GRILL 전에 멈추고** 이름 전환(`git mv CONTEXT.md GLOSSARY.md` + 참조 갱신)을 사람에게 확인받는다 — 그대로 진행하면 `domain-modeling` 이 두 번째 글로서리를 새로 만들어 용어 정본이 둘로 갈라진다.
 - **target 매핑** (멀티레포/멀티영역 기능일 때만): 이슈 frontmatter의 `target` 키 → {repo 절대경로, 작업 브랜치, 검증 명령}. 트래커는 언제나 홈 레포에 산다 — 다른 레포에서 작업해도 상태·로그는 홈 레포 이슈 파일에 기록. **홈이 아닌 레포가 하나라도 있으면 `references/multi-repo-target.md` 를 읽는다** — 다른 레포의 규칙은 자동으로 적용되지 않으므로 규칙 목록·승인·리뷰·출하·DONE 을 그 문서대로 한다.
 
-### 0-B. 하류 배선 (첫 IMPLEMENT 전, 재진입 시 미확인 승인과 설정 확인)
+### 0-B. 하류 배선 (첫 IMPLEMENT 전, 재진입 시 미확인 설정 확인)
 
 - **빌드/테스트 명령**: 레포 AGENTS.md, 없으면 CLAUDE.md, 그 밖의 관례에서 발견(예: `scripts/quick-build.sh`, `dotnet test`, `npm test`). 못 찾으면 사람에게 한 번 묻고 기록.
 - **작업 위치 확인**: 시작 위치에서 확보한 피처 워크트리·브랜치를 `loop-state.md`와 대조한다. docs 커밋 승인 여부와 관계없이 같은 위치를 사용한다.
 - **구현 엔진**: `implementer: codex`. worker와 두 독립 리뷰어는 동일한 Codex 모델을 사용하고 추론 강도는 §EFFORT를 따른다. 기존 루프가 Claude worker로 진행 중이면 종료와 산출물을 확인하고 실제 인수 시점에 `implementer: codex`를 기록한다. 활성 worker가 작업하는 동안 같은 워크트리에 새 worker를 띄우지 않는다.
-- **리뷰용 임시 커밋 생성·정리 승인** (`allowCheckpointCommits`)
+- **리뷰용 임시 커밋** (묻지 않는다)
   - 리뷰어가 테스트를 통과한 코드 버전을 검토할 수 있도록 슬라이스의 변경을 피처 브랜치에 임시 로컬 커밋(체크포인트)으로 저장한다. 리뷰가 끝나면 `git reset --soft`로 브랜치를 슬라이스 시작 지점으로 옮긴다. 이 슬라이스의 임시 커밋만 브랜치 이력에서 빠지고, 리뷰받은 코드 변경은 최종 커밋을 만들 수 있도록 스테이징 상태로 남는다(§REVIEW 출하 절차). 임시 커밋은 원격에 푸시하지 않는다.
-  - 구현 전에 이번 기능에 대해 한 번 명시적으로 묻고, 답과 시점을 `loop-state.md`의 `allowCheckpointCommits`에 즉시 기록한다. 값이 없거나 `미확인`이면 기존 루프에서도 이 질문부터 확인한다. 기존 엔진 설정이나 `autoSliceCommit`은 이 승인으로 해석하지 않는다. 긍정 답변을 기록한 뒤 worker를 실행한다. `autoSliceCommit`은 최종 출하 커밋을 자동으로 만들지 별도로 정한다.
-  - 질문 예시
-
-    > 이번 기능에서 리뷰할 코드 버전을 임시 로컬 커밋으로 저장해도 될까요? 리뷰가 끝나면 이 슬라이스의 임시 커밋만 브랜치 이력에서 정리하고, 코드 변경은 스테이징 상태로 남겨두겠습니다.
-- **슬라이스 출하 토글** (`autoSliceCommit`): **기본값으로 흘려보내지 말고 여기서 사람에게 한 번 묻는다**(lite는 §LITE 2에서 리뷰용 임시 커밋 승인 여부에 대한 답을 받은 뒤 묻는다). 리뷰·재검증을 통과한 슬라이스를 사람 게이트 없이 출하 커밋하고 완료 처리할지를 정한다. 출하 커밋과 완료 확인은 하나의 출하 게이트로 묶여 있다(§REVIEW 출하 절차) — 게이트에서 슬라이스가 작업 트리로 돌아와 검증 표면이 되고, 출하 커밋은 push 되지 않은 로컬 피처 브랜치 커밋이라 커밋한 뒤 따로 확인할 머지 단계가 없다. worker 의 체크포인트 커밋은 이 토글과 무관하다. 켜면 하류의 사람 게이트는 테스트로 확인되지 않는 수용기준·PLAN-DEFECT 재계획·왕복 한도 하드스톱·통합 브랜치 머지(+배포/외부 부수효과 실행 승인)만 남는다. **이전 루프의 선택을 기본값·권장 근거로 끌어오지 않는다.** 답이 오기 전에는 기다린다. 답 없이 질문이 닫히면 `false`로 기록한다(무응답 ≠ 승인). 구 `loop-state.md` 의 `allowSliceCommitAndPr` 는 같은 뜻으로 읽고, `autoSliceMerge`·`sliceBranchModel` 은 무시한다.
+  - 사용자의 `feature-loop` 호출이 이 임시 커밋의 생성과 정리에 대한 승인이다. 최종 출하 커밋은 아래 `autoSliceCommit`으로 따로 정한다. 구 `loop-state.md`의 `allowCheckpointCommits`는 `거절`일 때만 따른다(worker 실행 전에 멈춰 알린다).
+- **슬라이스 출하 토글** (`autoSliceCommit`): **기본값으로 흘려보내지 말고 여기서 사람에게 한 번 묻는다**(lite는 §LITE 2에서 계획 승인 뒤에 묻는다). 리뷰·재검증을 통과한 슬라이스를 사람 게이트 없이 출하 커밋하고 완료 처리할지를 정한다. 출하 커밋과 완료 확인은 하나의 출하 게이트로 묶여 있다(§REVIEW 출하 절차) — 게이트에서 슬라이스가 작업 트리로 돌아와 검증 표면이 되고, 출하 커밋은 push 되지 않은 로컬 피처 브랜치 커밋이라 커밋한 뒤 따로 확인할 머지 단계가 없다. worker 의 체크포인트 커밋은 이 토글과 무관하다. 켜면 하류의 사람 게이트는 테스트로 확인되지 않는 수용기준·PLAN-DEFECT 재계획·왕복 한도 하드스톱·통합 브랜치 머지(+배포/외부 부수효과 실행 승인)만 남는다. **이전 루프의 선택을 기본값·권장 근거로 끌어오지 않는다.** 답이 오기 전에는 기다린다. 답 없이 질문이 닫히면 `false`로 기록한다(무응답 ≠ 승인). 구 `loop-state.md` 의 `allowSliceCommitAndPr` 는 같은 뜻으로 읽고, `autoSliceMerge`·`sliceBranchModel` 은 무시한다.
 
 ---
 
@@ -133,7 +130,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 하류에서는 이슈 전문을 두뇌 컨텍스트에 넣지 않는다. 읽기 중심의 `explorer` subagent를 추론 강도 `medium`으로 하나 띄워:
 
-> "`docs/ai-dev/<slug>/`에서 `prd.md`·`lite-plan.md` 존재 및 계획 승인 여부, `issues/README.md` 인덱스, 각 이슈 파일의 frontmatter(id·status·target·blocked_by·roundtrips)와 최근 Progress log/Comments(특히 `PLAN-DEFECT`)를 수집하고, `docs/adr/`·`GLOSSARY.md`에서 이 기능 관련 결정을 확인하고, `loop-state.md`를 읽어라. frontmatter와 인덱스가 어긋나면 frontmatter 기준으로 보고하라. **압축된 상태 요약만** 반환하라: {현재 배선, 트랙·PRD·lite-plan·계획 승인 여부, 이슈별 (id·제목·status·target·roundtrips), 미해결 PLAN-DEFECT, allowCheckpointCommits, autoSliceCommit}."
+> "`docs/ai-dev/<slug>/`에서 `prd.md`·`lite-plan.md` 존재 및 계획 승인 여부, `issues/README.md` 인덱스, 각 이슈 파일의 frontmatter(id·status·target·blocked_by·roundtrips)와 최근 Progress log/Comments(특히 `PLAN-DEFECT`)를 수집하고, `docs/adr/`·`GLOSSARY.md`에서 이 기능 관련 결정을 확인하고, `loop-state.md`를 읽어라. frontmatter와 인덱스가 어긋나면 frontmatter 기준으로 보고하라. **압축된 상태 요약만** 반환하라: {현재 배선, 트랙·PRD·lite-plan·계획 승인 여부, 이슈별 (id·제목·status·target·roundtrips), 미해결 PLAN-DEFECT, autoSliceCommit}."
 
 두뇌는 이 요약만 소비한다. 상류(아직 이슈 없음)에서는 STATE가 가볍다 — 직접 확인해도 됨.
 
@@ -161,7 +158,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 | `track: full` & `prd.md` 있음 & `issues/`에 슬라이스 없음 | **ISSUES** | `to-tickets` (Read+인라인; 개수는 창발적, **사람 승인 게이트 내장**) → 승인 후 상류 은퇴 + 핸드오프 |
 | `needs-info` 슬라이스 존재 | **REPLAN** | 해당 `PLAN-DEFECT` 소비 → ADR/이슈 수정 → `ready` 복귀 |
 | `in_review` 슬라이스 존재 | **REVIEW** | worker 가 반환한 두 축 리뷰 보고 판정 → 게이트 (§REVIEW) |
-| `ready` 슬라이스 존재 (blocked_by 전부 done) | **IMPLEMENT** | 하류 배선과 리뷰용 임시 커밋 승인을 확인한 뒤 worker를 한 건씩 실행한다(§IMPLEMENT). |
+| `ready` 슬라이스 존재 (blocked_by 전부 done) | **IMPLEMENT** | 하류 배선을 확인한 뒤 worker를 한 건씩 실행한다(§IMPLEMENT). |
 | 발행한 슬라이스가 있고 모두 done/cancelled | **DONE** | §DONE — 피처 전체 diff에 `codex exec review` 딥 패스 1회(lite 는 건너뜀) → 통합 브랜치 머지 게이트(사람) → 인덱스에 완료 기록 → 종료 리포트 |
 
 ### ACT (페이즈별 행동)
@@ -181,7 +178,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 - 상태 전이: 이슈 frontmatter `status` + 인덱스 README 진행 현황을 **함께** 갱신 (정본은 frontmatter).
 - 이슈 `## Progress log`에 절대 시각 + 한 줄 사실 append.
 - ADR/이슈 갱신.
-- `loop-state.md` 갱신(트랙, 페이즈, 슬라이스 상태, 왕복 카운트, 마지막 액션, 활성 worker, 리뷰용 임시 커밋 승인, `autoSliceCommit`). 템플릿: `references/loop-state-template.md`. '이전 액션'은 최근 3줄만 둔다 — 더 오래된 사실의 정본은 이슈 Progress log 이고, 이슈에 없는 사실(사람 결정·live 작업 등)은 줄을 지우기 전에 해당 이슈 Progress log 로 옮긴다.
+- `loop-state.md` 갱신(트랙, 페이즈, 슬라이스 상태, 왕복 카운트, 마지막 액션, 활성 worker, `autoSliceCommit`). 템플릿: `references/loop-state-template.md`. '이전 액션'은 최근 3줄만 둔다 — 더 오래된 사실의 정본은 이슈 Progress log 이고, 이슈에 없는 사실(사람 결정·live 작업 등)은 줄을 지우기 전에 해당 이슈 Progress log 로 옮긴다.
 
 ### REPORT
 
@@ -205,7 +202,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
    - 컴파일/테스트는 발견된 명령(§0)으로.
    - **하드 금지**(레포 AGENTS.md 우선): 허용 범위 밖 기존 테스트 수정·마이그레이션 변경·API 계약 변경·scaffold 엔티티 직접 수정·비밀 커밋·비즈니스 로직 추측(모르면 `PLAN-DEFECT`).
    - 구현 중에는 레포에서 발견한 빠른 빌드·집중 테스트를 수시로 돌리고, **구현을 마치면 전체 테스트를 1회** 실행한다(`implement` 절차 ②). 실패하면 고치거나 `PLAN-DEFECT`로 되돌리고, 실패 상태를 리뷰로 넘기지 않는다. 통과한 상태 그대로 체크포인트 커밋하고, 완료 보고에 전체 테스트의 명령·exit code·실패 목록과 **그 체크포인트 커밋 SHA** 를 남긴다 — 출하 절차가 재검증 생략 여부를 이 커밋으로 판정한다.
-   - **체크포인트 커밋(`implement` 의 커밋)**: `git status`와 리뷰 base 대비 변경을 확인해 **이슈에 필요한 파일만 stage**하고, `git diff --cached --name-only` 가 그 파일만 담았는지 확인한 뒤 현재 피처 브랜치에 커밋한다. 메시지는 `checkpoint(<이슈 id>): <한 줄>` — 출하 게이트가 이 접두어로 체크포인트를 가려낸다. push 하지 않는다. untracked 구현 파일은 포함하고, 기존 사용자 변경·생성된 캐시·lockfile 등 범위 밖 파일과 영속 문서·루프 작업물(`references/local-feature-docs.md` §커밋 분류)은 작업 트리에 남긴다 — 문서 커밋은 브레인이 출하 절차에서 따로 한다. 체크포인트 커밋은 §0-B의 명시 승인 범위에서 한다. `autoSliceCommit`은 출하 게이트에 적용한다. 피처 브랜치에 남는 출하 커밋은 브레인이 출하 게이트 뒤에 만든다.
+   - **체크포인트 커밋(`implement` 의 커밋)**: `git status`와 리뷰 base 대비 변경을 확인해 **이슈에 필요한 파일만 stage**하고, `git diff --cached --name-only` 가 그 파일만 담았는지 확인한 뒤 현재 피처 브랜치에 커밋한다. 메시지는 `checkpoint(<이슈 id>): <한 줄>` — 출하 게이트가 이 접두어로 체크포인트를 가려낸다. push 하지 않는다. untracked 구현 파일은 포함하고, 기존 사용자 변경·생성된 캐시·lockfile 등 범위 밖 파일과 영속 문서·루프 작업물(`references/local-feature-docs.md` §커밋 분류)은 작업 트리에 남긴다 — 문서 커밋은 브레인이 출하 절차에서 따로 한다. 체크포인트 커밋은 사람에게 묻지 않고 만든다(§0-B). `autoSliceCommit`은 출하 게이트에 적용한다. 피처 브랜치에 남는 출하 커밋은 브레인이 출하 게이트 뒤에 만든다.
    - **구현 직후 리뷰(`implement` 의 리뷰)**: Matt 판 `<plugin-root>/skills/code-review/SKILL.md` 를 읽고 그 절차를 수행한다. `codex exec review`는 §DONE에서만 사용한다. 체크포인트 커밋을 마친 뒤 실행하며, 원문 대비 덮어쓰는 입력은 넷이다: (1) 기준점 = **리뷰 base**(§IMPLEMENT 2)이고 diff 는 원문대로 `<리뷰 base>..HEAD` 에 `git status` 를 더한다 — 커밋에서 빠진 untracked 구현 파일·범위 밖 혼입도 지적 대상; (2) Spec 소스 = 이슈 파일 + 계획 문서 경로(full `prd.md`, lite `lite-plan.md`), 그리고 전체 테스트 기록(명령·exit code·실패 목록)을 함께 넘겨 **수용기준 체크박스를 diff·테스트 기록과 대조**시킨다; (3) Standards 소스 = 레포 CLAUDE.md/AGENTS.md(있으면 CODING_STANDARDS.md 포함) + 원문의 코드 스멜 기준선; (4) 두 리뷰어는 worker와 동일 모델, 추론 강도 `high`의 fresh Codex 서브에이전트로 띄운다. worker에서 하위 서브에이전트를 띄울 수 없으면 브레인이 동일 입력으로 두 리뷰어를 띄우고 그 사실을 기록한다. **worker 는 지적을 스스로 고치지 않는다** — 고친 코드는 리뷰받지 않은 코드가 된다. 두 보고를 편집·선별 없이 원문 그대로 완료 보고에 싣는다.
    - 완료 보고: 체크포인트 커밋 SHA와 파일 목록, 작업 트리에 남긴 파일과 이유, 실행한 명령과 exit code, 두 축 리뷰 원문(Standards·Spec), 잔여 위험. 계획 결함이면 이슈에 `PLAN-DEFECT`를 추가하고 상위 세션에 알린다.
 5. 상태 전이: dispatch 시 `ready → in_progress`, 구현·전체 테스트·체크포인트 커밋·두 축 리뷰 보고까지 완료 시 `in_progress → in_review`.
@@ -240,7 +237,7 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 1. **전체 재검증은 코드가 바뀐 경우에만** 다시 실행한다. HEAD 가 worker 완료 보고의 테스트 통과 체크포인트 커밋이면 그 기록으로 갈음하고(대조 결과를 Progress log 에 남긴다), 그 뒤에 커밋이 더 있으면 레포가 정한 전체 재검증을 HEAD 기준으로 실행한다.
 2. `git log --format=%s <슬라이스 base>..HEAD` 가 이 슬라이스의 `checkpoint(<id>)` 커밋만 담는지 확인한다 — 다른 커밋(사람의 병렬 커밋 등)이 섞였으면 3의 reset 이 그 커밋을 슬라이스로 흡수하므로 멈추고 사람에게 알린다. 이어서 `git diff --stat <슬라이스 base>..HEAD`·`git status` 로 범위 누락·혼입·비밀·테스트/마이그레이션/API 계약 위반이 없는지 최종 확인한다. 같은 `git status` 에서 아직 커밋되지 않은 **영속 문서**(`references/local-feature-docs.md` §커밋 분류)를 골라 **docs 커밋 대상**으로 정한다 — 루프 작업물은 고르지 않는다. 실패나 새 결함이면 출하하지 않고 수정→리뷰로 되돌린다.
-3. **리뷰용 임시 커밋을 정리한다.** `allowCheckpointCommits` 미확인 값은 §0-B에서 확인한다. 긍정 답변이 없거나 인덱스에 사용자 변경이 섞였으면 멈춘다. HEAD를 **리뷰 통과 체크포인트**로 지정하고 SHA·테스트 증거·docs 커밋 대상을 Progress log에 기록한 뒤 `git reset --soft <슬라이스 base>`를 실행한다. 임시 커밋은 브랜치 이력에서 빠지고 슬라이스 변경은 스테이징 상태로 남는다. 체크포인트 SHA는 reflog와 Progress log에서 확인할 수 있다.
+3. **리뷰용 임시 커밋을 정리한다.** 인덱스에 사용자 변경이 섞였으면 멈춘다. HEAD를 **리뷰 통과 체크포인트**로 지정하고 SHA·테스트 증거·docs 커밋 대상을 Progress log에 기록한 뒤 `git reset --soft <슬라이스 base>`를 실행한다. 임시 커밋은 브랜치 이력에서 빠지고 슬라이스 변경은 스테이징 상태로 남는다. 체크포인트 SHA는 reflog와 Progress log에서 확인할 수 있다.
 4. **출하 게이트 — 출하 커밋과 완료 확인을 한 번에 묻는다.** 리뷰 판정, 재검증 증거, 슬라이스 파일 목록, docs 커밋 대상, 잔여 위험을 제시한다. 수용기준 중 테스트 기록으로 확인되지 않는 항목(수동 E2E·DB 상태·외부 시스템 확인 등)이 있으면 그 항목을 따로 적는다. API 계약·보안·인프라 위험이 큰 슬라이스에서 `pr-impact-review`가 설치되어 있으면 실행을 한 줄 제안한다(수동 전용 스킬이라 자동 실행 금지).
    - `autoSliceCommit=false`: 여기서 멈추고 **'커밋하고 완료'** 승인을 받는다. 승인 하나가 출하 커밋·docs 커밋·완료 처리를 함께 덮는다. 미확인 항목이 있으면 질문에 적어 사람이 확인한 뒤 승인하게 한다 — 검증은 커밋이 아니라 작업 트리로 한다.
    - `autoSliceCommit=true`: 미확인 항목이 없으면 멈추지 않고 5로 간다. 있으면 `false` 일 때처럼 멈춘다 — 브레인은 확인되지 않은 수용기준 체크박스를 체크하지 않는다.
@@ -269,8 +266,8 @@ lite 의 DONE: 모든 슬라이스가 done 이면 딥 패스(§DONE 1~2)를 건�
 
 ## 사람 게이트 (전부 진짜 판단 — 자동 통과 금지)
 
-- **lite 계획 승인**(§LITE 2) · **리뷰용 임시 커밋 승인과 `autoSliceCommit` 설정**(§0-B) · **그릴링**(전부 사람) · **슬라이스 승인**(to-tickets) · **영속 문서 docs 커밋 승인**(§HANDOFF 2) · **슬라이스 출하**(출하 커밋+완료 확인 한 번; `autoSliceCommit=true`면 테스트로 확인되지 않는 수용기준이 있을 때만) · **통합 브랜치 머지**(DONE) · **후속 레포를 이어서 맡을 사람**(§DONE 5) · **PLAN-DEFECT 재계획** · **왕복 한도 하드스톱** · **배포/외부 부수효과 이슈의 실행 직전 승인**(대상·명령·커밋 제시 후 명시 승인 — 승인은 그 1회 실행에만 유효).
-- 자동 진행 허용: `ready` 슬라이스 IMPLEMENT, 변경 범위 stage, 승인 범위의 체크포인트 커밋, worker 의 두 축 리뷰 실행과 브레인의 판정, 리뷰 finding 수정·재리뷰, 전체 재검증, §DONE `code-review` 딥 패스 실행, (`autoSliceCommit=true`일 때) 슬라이스 출하 커밋과 완료 처리.
+- **lite 계획 승인**(§LITE 2) · **`autoSliceCommit` 설정**(§0-B) · **그릴링**(전부 사람) · **슬라이스 승인**(to-tickets) · **영속 문서 docs 커밋 승인**(§HANDOFF 2) · **슬라이스 출하**(출하 커밋+완료 확인 한 번; `autoSliceCommit=true`면 테스트로 확인되지 않는 수용기준이 있을 때만) · **통합 브랜치 머지**(DONE) · **후속 레포를 이어서 맡을 사람**(§DONE 5) · **PLAN-DEFECT 재계획** · **왕복 한도 하드스톱** · **배포/외부 부수효과 이슈의 실행 직전 승인**(대상·명령·커밋 제시 후 명시 승인 — 승인은 그 1회 실행에만 유효).
+- 자동 진행 허용: `ready` 슬라이스 IMPLEMENT, 변경 범위 stage, 체크포인트 커밋 생성과 정리, worker 의 두 축 리뷰 실행과 브레인의 판정, 리뷰 finding 수정·재리뷰, 전체 재검증, §DONE `code-review` 딥 패스 실행, (`autoSliceCommit=true`일 때) 슬라이스 출하 커밋과 완료 처리.
 - 출하 커밋은 push 되지 않은 피처 브랜치 커밋이라 배포되지 않는다 → 출하 게이트는 "줄일 수 있는" 게이트라 토글 대상. **통합 브랜치 머지·배포는 실 영향 → 절대 자동화 금지.**
 
 ## PLAN-DEFECT 역류 계약
@@ -291,6 +288,6 @@ ISSUES 승인·발행 직후, 상류 세션의 마지막 행동:
 
 ## 하네스 규칙 준수
 
-- **자동 커밋/푸시 금지**(사람 명시 요청). `autoSliceCommit=true`는 해당 기능 범위의 슬라이스 출하 커밋(push 없음)에 대한 명시 승인 기록이다. worker의 체크포인트 커밋은 §0-B의 명시 승인 범위를 따르며 출하 게이트에서 푼다. 피처/통합 브랜치 머지·배포는 별도 사람 게이트이며 자동화하지 않는다.
+- **자동 커밋/푸시 금지**(사람 명시 요청). `autoSliceCommit=true`는 해당 기능 범위의 슬라이스 출하 커밋(push 없음)에 대한 명시 승인 기록이다. worker의 체크포인트 커밋과 정리는 `feature-loop` 호출로 승인된 것으로 본다(§0-B). 피처/통합 브랜치 머지·배포는 별도 사람 게이트이며 자동화하지 않는다.
 - **리뷰 자동 실행은 두 지점뿐이다**(사용자의 스킬 실행 요청 범위): (1) 슬라이스마다 worker 가 Matt `code-review` 절차를 Read 로 1회 수행(왕복 시 재실행), (2) §DONE 의 `codex exec review` 딥 패스 1회. 이 밖에서는 리뷰 계열 스킬(내장 `/code-review`·`/review`·`/security-review`, `pr-impact-review` 등)을 자동 호출하지 않는다.
 - **기존 테스트 변경은 레포 승인 절차를 따른다. 마이그레이션/API 계약/scaffold 수정·비밀 커밋·비즈니스 로직 추측은 금지한다.** AIDEV- 앵커 삭제 금지.
